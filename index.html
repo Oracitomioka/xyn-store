@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080808" />
+    <title>XYN STORE — Dominate Your Game</title>
+    <meta name="description" content="Sua loja digital definitiva para Counter-Strike 2." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="header">
+      <button class="brand" type="button" data-route="home" aria-label="XYN Store, pagina inicial">
+        <span class="brand-mark"><img src="xyn-logo.jpg" alt="" /></span>
+        <span class="brand-name">XYN <strong>STORE</strong></span>
+      </button>
+      <nav class="header-actions" aria-label="Ações">
+        <button class="auth-button" id="loginHeaderButton" type="button">Login</button>
+        <button class="register-button" id="registerHeaderButton" type="button">Criar conta</button>
+        <button class="cart-button" type="button" aria-label="Carrinho">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L20.5 7H6" /><circle cx="9" cy="20" r="1" /><circle cx="17" cy="20" r="1" /></svg>
+          <span id="cartCount">0</span>
+        </button>
+        <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" id="homeView">
+        <div class="hero-copy">
+          <h1>DOMINATE<br />YOUR GAME.</h1>
+          <p>Your ultimate CS2 digital gaming destination.</p>
+          <div class="hero-actions">
+            <button class="primary-button" type="button" data-route="catalog">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L20.5 7H6" /><circle cx="9" cy="20" r="1" /><circle cx="17" cy="20" r="1" /></svg>
+              EXPLORE PRODUCTS
+            </button>
+            <a class="secondary-button" href="https://discord.gg/cT7xbqN4Mq" target="_blank" rel="noreferrer">
+              <svg class="discord-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M19.2 5.3A16.2 16.2 0 0 0 15.2 4l-.5 1a14.8 14.8 0 0 0-5.4 0l-.5-1a16.2 16.2 0 0 0-4 1.3C2.3 9.1 1.7 12.8 2 16.4a16 16 0 0 0 4.8 2.4l1.2-1.7a10.3 10.3 0 0 1-1.8-.9l.4-.3a11.4 11.4 0 0 0 10.8 0l.4.3c-.6.4-1.2.7-1.8.9l1.2 1.7a16 16 0 0 0 4.8-2.4c.4-4.2-.7-7.8-2.8-11.1ZM8.7 14.1c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z"/>
+              </svg>
+              JOIN DISCORD
+            </a>
+          </div>
+        </div>
+        <div class="target" aria-hidden="true"><span></span><i></i></div>
+      </section>
+
+      <section class="benefits" id="benefits">
+        <div class="section-heading">
+          <h2><span>//</span> FEATURED PRODUCTS</h2>
+          <button type="button" data-route="catalog">VER TODOS <b>→</b></button>
+        </div>
+        <div class="benefit-grid">
+          <article><small>01 // VAC SAFE</small><p>Análise <span>.dem</span> &amp; GSI oficial</p></article>
+          <article><small>02 // PIX INSTANTÂNEO</small><p>Liberação imediata na biblioteca</p></article>
+          <article><small>03 // LICENÇA VITALÍCIA</small><p>Chaves e configs exclusivas</p></article>
+          <article><small>04 // SUPORTE ATIVO</small><p>Discord oficial &amp; chamados</p></article>
+        </div>
+      </section>
+
+      <section class="catalog" id="catalogView" hidden>
+        <div class="catalog-heading">
+          <h1>CATÁLOGO</h1>
+          <p>Explore todas as soluções legítimas para evoluir no CS2.</p>
+        </div>
+        <div class="catalog-tools">
+          <label class="search-box">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" /></svg>
+            <input id="searchInput" type="search" placeholder="Buscar produtos, ferramentas e recursos..." />
+          </label>
+          <div class="filters" id="filters">
+            <button class="active" type="button" data-filter="Todos">Todos</button>
+            <button type="button" data-filter="Análise">Análise</button>
+            <button type="button" data-filter="Estatísticas">Estatísticas</button>
+            <button type="button" data-filter="Customização">Customização</button>
+            <button type="button" data-filter="Treino">Treino</button>
+            <button type="button" data-filter="Popular">Popular</button>
+          </div>
+          <div class="sort-row">
+            <label for="sortSelect">Ordenar por:</label>
+            <select id="sortSelect">
+              <option>Destaques</option>
+              <option>Mais vendidos</option>
+              <option>Novidades</option>
+              <option>Menor preço</option>
+              <option>Maior preço</option>
+            </select>
+          </div>
+        </div>
+        <div class="catalog-empty" id="catalogEmpty">
+          <div>
+            <strong>0 produtos</strong>
+            <p>Nenhum produto encontrado para essa busca.</p>
+            <button type="button" id="clearFilters">Limpar filtros</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="account-view" id="accountView" hidden>
+        <div class="account-heading">
+          <div>
+            <small>ÁREA DO CLIENTE</small>
+            <h1 id="accountTitle">Minha conta</h1>
+          </div>
+          <button class="logout-button" id="logoutButton" type="button">Sair</button>
+        </div>
+        <div class="account-grid">
+          <article class="account-card">
+            <small>PERFIL</small>
+            <h2 id="accountName">Usuário</h2>
+            <p id="accountEmail"></p>
+          </article>
+          <article class="account-card">
+            <small>LICENÇAS</small>
+            <h2>0</h2>
+            <p>Você ainda não possui licenças.</p>
+          </article>
+          <article class="account-card">
+            <small>PEDIDOS</small>
+            <h2>0</h2>
+            <p>Nenhum pedido realizado.</p>
+          </article>
+        </div>
+        <button class="primary-button account-admin-button" id="adminAccessButton" type="button" hidden>ABRIR PAINEL ADMINISTRATIVO</button>
+      </section>
+
+      <section class="admin-view" id="adminView" hidden>
+        <div class="restricted-card" id="adminRestricted">
+          <span class="restricted-icon">◆</span>
+          <h1>ÁREA RESTRITA — ADMIN</h1>
+          <p>Este painel é exclusivo para administradores autenticados.</p>
+          <button class="primary-button" id="adminLoginButton" type="button">FAZER LOGIN COMO ADMINISTRADOR</button>
+        </div>
+        <div class="admin-dashboard" id="adminDashboard" hidden>
+          <div class="account-heading">
+            <div>
+              <small>Painel administrativo</small>
+              <h1>Dashboard</h1>
+            </div>
+            <button class="logout-button" id="adminLogoutButton" type="button">Sair</button>
+          </div>
+          <div class="account-grid">
+            <article class="account-card"><small>USUÁRIOS</small><h2 id="adminUserCount">0</h2><p>Contas registradas neste navegador.</p></article>
+            <article class="account-card"><small>PRODUTOS ATIVOS</small><h2>0</h2><p>Nenhum produto cadastrado.</p></article>
+            <article class="account-card"><small>PEDIDOS</small><h2>0</h2><p>Nenhum pedido recebido.</p></article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="menu-panel" id="menuPanel" aria-hidden="true">
+      <button type="button" data-route="home">Início</button>
+      <button type="button" data-route="catalog">Catálogo</button>
+      <button type="button" id="loginMenuButton">Login</button>
+      <button type="button" id="registerMenuButton">Criar conta</button>
+      <a href="https://discord.gg/cT7xbqN4Mq" target="_blank" rel="noreferrer">Discord</a>
+    </div>
+
+    <div class="auth-backdrop" id="authBackdrop" hidden>
+      <div class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+        <button class="auth-close" id="authClose" type="button" aria-label="Fechar">×</button>
+        <div class="auth-brand">XYN STORE</div>
+        <h2 id="authTitle">ENTRAR NA CONTA</h2>
+        <p id="authSubtitle">Acesse suas licenças, downloads e histórico de pedidos.</p>
+        <div class="auth-tabs" role="tablist">
+          <button class="active" id="loginTab" type="button">LOGIN</button>
+          <button id="registerTab" type="button">CRIAR CONTA</button>
+        </div>
+        <form id="authForm">
+          <label class="auth-field register-only" id="nameField" hidden>
+            <span>Nome</span>
+            <input id="authName" type="text" autocomplete="name" placeholder="Seu nome" />
+          </label>
+          <label class="auth-field">
+            <span id="authIdentifierLabel">E-mail ou Usuário</span>
+            <input id="authIdentifier" type="text" required autocomplete="username" placeholder="seu@email.com ou usuário" />
+          </label>
+          <label class="auth-field">
+            <span>Senha</span>
+            <input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="Mínimo 6 caracteres" />
+          </label>
+          <p class="auth-error" id="authError" hidden></p>
+          <button class="auth-submit" id="authSubmit" type="submit">Entrar</button>
+        </form>
+      </div>
+    </div>
+
+    <footer>
+      <div class="footer-brand">
+        <button class="brand footer-brand-button" type="button" data-route="home">
+          <span class="brand-mark"><img src="xyn-logo.jpg" alt="" /></span>
+          <span class="brand-name">XYN <strong>STORE</strong></span>
+        </button>
+      </div>
+      <nav aria-label="Institucional">
+        <button type="button">Sobre nós</button>
+        <button type="button">Termos de serviço</button>
+        <button type="button">Privacidade</button>
+        <button type="button">Reembolso</button>
+        <a href="https://discord.gg/cT7xbqN4Mq" target="_blank" rel="noreferrer">Discord</a>
+      </nav>
+      <div class="footer-bottom">
+        <b>PLAY SMARTER.</b>
+        <div>
+          <a href="https://discord.gg/cT7xbqN4Mq" target="_blank" rel="noreferrer">Discord</a>
+          <a href="https://youtube.com/" target="_blank" rel="noreferrer">YouTube</a>
+          <a href="https://x.com/" target="_blank" rel="noreferrer">Twitter</a>
+        </div>
+      </div>
+    </footer>
+    <script src="app.js"></script>
+  </body>
+</html>

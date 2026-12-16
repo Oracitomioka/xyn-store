@@ -1,0 +1,279 @@
+:root {
+  --black: #080808;
+  --surface: #0d0d11;
+  --panel: #111116;
+  --border: #23202d;
+  --purple: #8b35ff;
+  --white: #f5f5f7;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  overflow-x: hidden;
+  color: var(--white);
+  background: var(--black);
+  font-family: Inter, system-ui, sans-serif;
+}
+button, input, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { color: inherit; }
+a { color: inherit; text-decoration: none; }
+
+.header {
+  height: 73px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 max(24px, calc((100vw - 1180px) / 2));
+  border-bottom: 1px solid rgba(255,255,255,.055);
+  background: rgba(8,8,8,.96);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.brand { display: flex; align-items: center; gap: 10px; border: 0; background: none; cursor: pointer; }
+.brand-mark {
+  width: 48px; height: 48px; display: grid; place-items: center;
+  border: 1px solid rgba(139,53,255,.28); border-radius: 7px;
+  background: linear-gradient(145deg, #171325, #09090c);
+  box-shadow: inset 0 0 18px rgba(139,53,255,.08);
+  overflow: hidden;
+}
+.brand-mark img { width: 100%; height: 100%; object-fit: cover; filter: saturate(.8); }
+.brand-name {
+  font-family: "Chakra Petch", sans-serif;
+  font-size: 21px;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -.8px;
+  white-space: nowrap;
+}
+.brand-name strong { color: #9a45ff; }
+.header-actions { display: flex; align-items: center; gap: 22px; }
+.auth-button, .register-button {
+  height: 36px; border: 0; background: none; color: #c7c5cc; cursor: pointer;
+  font-size: 12px;
+}
+.register-button {
+  border-radius: 6px; padding: 0 13px; background: linear-gradient(100deg, #7423de, #9d54ff);
+  color: white; box-shadow: 0 8px 20px rgba(139,53,255,.12);
+}
+.cart-button, .menu-button { border: 0; background: none; cursor: pointer; }
+.cart-button { position: relative; width: 35px; height: 35px; display: grid; place-items: center; padding: 0; }
+.cart-button svg { width: 21px; fill: none; stroke: #f5f5f7; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.cart-button span {
+  position: absolute; right: -1px; top: 1px; min-width: 17px; height: 17px; border-radius: 50%;
+  display: grid; place-items: center; background: #7650df; font-size: 10px; font-weight: 700;
+}
+.menu-button { width: 34px; height: 34px; display: grid; align-content: center; gap: 5px; padding: 6px; }
+.menu-button span { display: block; height: 2px; background: #f5f5f7; border-radius: 2px; transition: .2s; }
+.menu-button span:nth-child(2) { width: 70%; margin-left: auto; }
+.menu-button.open span:first-child { transform: translateY(7px) rotate(45deg); }
+.menu-button.open span:nth-child(2) { opacity: 0; }
+.menu-button.open span:last-child { transform: translateY(-7px) rotate(-45deg); }
+
+.hero {
+  min-height: 560px;
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  align-items: flex-start;
+  position: relative;
+  padding: 105px 24px 60px;
+  background:
+    radial-gradient(circle at 68% 58%, rgba(139,53,255,.065), transparent 17%),
+    linear-gradient(90deg, rgba(139,53,255,.025), transparent 45%);
+}
+.hero-copy { position: relative; z-index: 3; }
+.hero h1 {
+  margin: 0;
+  font-family: "Chakra Petch", Impact, sans-serif;
+  font-size: clamp(54px, 6.2vw, 82px);
+  line-height: .82;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: -4px;
+  transform: skew(-3deg);
+  text-shadow: 0 8px 26px rgba(0,0,0,.5);
+}
+.hero-copy > p { margin: 24px 0 26px; color: #aaa8af; font-size: 17px; }
+.hero-actions { display: flex; flex-direction: column; gap: 12px; width: 260px; }
+.primary-button, .secondary-button {
+  height: 48px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
+  gap: 10px; border: 1px solid rgba(139,53,255,.35); cursor: pointer;
+  font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 700;
+  letter-spacing: .2px;
+}
+.primary-button { border: 0; background: linear-gradient(100deg, #7c2bf1, #9143ff); box-shadow: 0 13px 30px rgba(139,53,255,.14); }
+.primary-button svg { width: 17px; fill: none; stroke: white; stroke-width: 1.8; }
+.secondary-button { background: rgba(255,255,255,.015); }
+.discord-icon {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  fill: currentColor;
+  color: #9a65ff;
+}
+.target {
+  position: absolute; width: 222px; height: 222px; right: 180px; top: 135px;
+  border: 2px solid rgba(139,53,255,.45); border-radius: 50%;
+  box-shadow: inset 0 0 45px rgba(139,53,255,.02), 0 0 40px rgba(139,53,255,.025);
+}
+.target:before, .target:after { content: ""; position: absolute; background: rgba(139,53,255,.36); }
+.target:before { width: 280px; height: 2px; left: -29px; top: 50%; }
+.target:after { height: 280px; width: 2px; left: 50%; top: -29px; }
+.target span { position: absolute; width: 22px; height: 22px; border: 1px solid rgba(139,53,255,.15); left: 99px; top: 99px; transform: rotate(45deg); }
+.target i { position: absolute; width: 270px; height: 270px; left: -26px; top: -26px; border: 1px solid rgba(139,53,255,.02); border-radius: 50%; }
+
+.benefits {
+  max-width: 1180px; margin: 0 auto; padding: 14px 24px 42px;
+  border-top: 1px solid rgba(255,255,255,.055);
+}
+.section-heading { height: 62px; display: flex; align-items: center; justify-content: space-between; }
+.section-heading h2 {
+  margin: 0; font-family: "Chakra Petch", sans-serif; font-size: 20px; font-weight: 700;
+  font-style: italic; letter-spacing: -.4px;
+}
+.section-heading h2 span { color: #9a50ff; margin-right: 6px; }
+.section-heading button { border: 0; background: none; color: #9a50ff; cursor: pointer; font-family: "JetBrains Mono", monospace; font-size: 11px; }
+.section-heading button b { font-size: 15px; margin-left: 5px; }
+.benefit-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 38px 56px; }
+.benefit-grid article small {
+  display: block; color: #a766ff; font-family: "JetBrains Mono", monospace; font-size: 11px;
+  margin-bottom: 7px;
+}
+.benefit-grid article p { margin: 0; color: #c7c5cc; font-size: 13px; }
+.benefit-grid article p span { color: #f7f7fa; }
+
+.catalog { max-width: 1180px; min-height: 620px; margin: 0 auto; padding: 42px 24px 80px; }
+.catalog-heading { margin-bottom: 22px; }
+.catalog-heading h1 { margin: 0 0 8px; font-family: "Chakra Petch", sans-serif; font-size: 34px; font-style: italic; }
+.catalog-heading p { margin: 0; color: #aaa8af; font-size: 14px; }
+.catalog-tools { border-top: 1px solid rgba(255,255,255,.055); border-bottom: 1px solid rgba(255,255,255,.055); padding: 16px 0; }
+.search-box { height: 44px; display: flex; align-items: center; gap: 9px; border: 1px solid #24212d; background: #0d0d11; border-radius: 7px; padding: 0 13px; }
+.search-box svg { width: 17px; fill: none; stroke: #77747f; stroke-width: 1.7; }
+.search-box input { width: 100%; border: 0; outline: 0; color: white; background: transparent; font-size: 13px; }
+.search-box input::placeholder { color: #77747f; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.filters button { height: 34px; border: 1px solid #282430; border-radius: 6px; padding: 0 12px; background: #0d0d11; color: #aaa7b2; cursor: pointer; font-size: 12px; }
+.filters button.active { border-color: rgba(139,53,255,.55); background: rgba(139,53,255,.12); color: #ba88ff; }
+.sort-row { display: flex; justify-content: flex-end; align-items: center; gap: 8px; color: #77747f; font-size: 12px; }
+.sort-row select { height: 36px; min-width: 170px; border: 1px solid #282430; border-radius: 6px; outline: 0; background: #0d0d11; color: #ddd; padding: 0 10px; }
+.catalog-empty { min-height: 280px; display: grid; place-items: center; text-align: center; }
+.catalog-empty strong { display: block; font-family: "JetBrains Mono", monospace; color: #77747f; font-size: 12px; }
+.catalog-empty p { color: #77747f; font-size: 13px; }
+.catalog-empty button { border: 0; background: none; color: #9a50ff; cursor: pointer; font-size: 12px; }
+
+.menu-panel {
+  position: fixed; z-index: 45; top: 73px; right: 0; width: 260px;
+  display: flex; flex-direction: column; padding: 12px;
+  border: 1px solid #23202d; background: #0d0d11;
+  transform: translateX(105%); transition: transform .25s ease;
+}
+.menu-panel.open { transform: translateX(0); }
+.menu-panel button, .menu-panel a { height: 42px; display: flex; align-items: center; border: 0; background: none; padding: 0 12px; color: #c8c6ce; cursor: pointer; }
+
+footer { max-width: 1180px; margin: 0 auto; border-top: 1px solid rgba(255,255,255,.055); padding: 28px 24px 22px; }
+.footer-brand { margin-bottom: 22px; }
+.footer-brand-button { padding: 0; }
+footer nav { display: flex; gap: 28px; border-bottom: 1px solid rgba(255,255,255,.055); padding-bottom: 22px; }
+footer nav button, footer nav a { border: 0; background: none; color: #aaa8af; font-size: 12px; cursor: pointer; }
+.footer-bottom { display: flex; align-items: center; justify-content: space-between; padding-top: 18px; }
+.footer-bottom b { font-family: "Chakra Petch", sans-serif; font-style: italic; }
+.footer-bottom div { display: flex; gap: 22px; }
+.footer-bottom a { color: #77747f; font-size: 11px; }
+
+.account-view, .admin-view { max-width: 1180px; min-height: 560px; margin: 0 auto; padding: 70px 24px; }
+.account-heading { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 24px; }
+.account-heading small, .account-card small {
+  color: #9d52ff; font-family: "JetBrains Mono", monospace; font-size: 10px;
+  letter-spacing: .8px; text-transform: uppercase;
+}
+.account-heading h1 { margin: 6px 0 0; font-family: "Chakra Petch", sans-serif; font-size: 38px; font-style: italic; }
+.logout-button {
+  height: 38px; border: 1px solid #2a2636; border-radius: 6px; background: #0d0d11;
+  color: #bbb8c2; padding: 0 16px; cursor: pointer; font-size: 12px;
+}
+.account-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.account-card { min-height: 150px; border: 1px solid #24202e; border-radius: 10px; background: #0d0d11; padding: 20px; }
+.account-card h2 { margin: 12px 0 6px; font-family: "Chakra Petch", sans-serif; font-size: 28px; }
+.account-card p { margin: 0; color: #77747f; font-size: 13px; }
+.account-admin-button { width: 250px; margin-top: 18px; }
+.restricted-card {
+  max-width: 720px; min-height: 380px; margin: 20px auto; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+  border: 1px solid #24202e; border-radius: 10px; background: #0d0d11;
+  box-shadow: 0 20px 60px rgba(0,0,0,.18);
+}
+.restricted-icon { color: #9d52ff; font-size: 35px; margin-bottom: 18px; }
+.restricted-card h1 { margin: 0 0 12px; font-family: "Chakra Petch", sans-serif; font-size: 28px; font-style: italic; }
+.restricted-card p { color: #77747f; margin: 0 0 24px; font-size: 13px; }
+.restricted-card .primary-button { width: 310px; }
+
+.auth-backdrop {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
+  padding: 20px; background: rgba(0,0,0,.82); backdrop-filter: blur(8px);
+}
+.auth-modal {
+  position: relative; width: min(420px, 100%); border: 1px solid #29243a; border-radius: 12px;
+  background: #0d0d11; padding: 28px; box-shadow: 0 30px 90px rgba(0,0,0,.55);
+}
+.auth-close {
+  position: absolute; right: 14px; top: 10px; border: 0; background: none; color: #77747f;
+  font-size: 26px; cursor: pointer;
+}
+.auth-brand { color: #9d52ff; font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 700; margin-bottom: 12px; }
+.auth-modal h2 { margin: 0 0 7px; font-family: "Chakra Petch", sans-serif; font-size: 25px; font-style: italic; }
+.auth-modal > p { margin: 0 0 18px; color: #77747f; font-size: 12px; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #24202e; margin-bottom: 16px; }
+.auth-tabs button { height: 38px; border: 0; border-bottom: 2px solid transparent; background: none; color: #77747f; cursor: pointer; font-size: 11px; }
+.auth-tabs button.active { border-bottom-color: #8b35ff; color: #ba88ff; }
+.auth-field { display: block; margin-bottom: 12px; }
+.auth-field span { display: block; margin-bottom: 6px; color: #bbb8c2; font-size: 11px; }
+.auth-field input {
+  width: 100%; height: 42px; border: 1px solid #24202e; border-radius: 6px; outline: 0;
+  background: #08080a; color: white; padding: 0 12px; font-size: 13px;
+}
+.auth-field input:focus { border-color: #8b35ff; }
+.auth-error { margin: 4px 0 10px; color: #ff7777; font-size: 12px; }
+.auth-submit {
+  width: 100%; height: 44px; border: 0; border-radius: 7px; background: linear-gradient(100deg, #7423de, #9d54ff);
+  color: white; cursor: pointer; font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 700;
+}
+
+[hidden] { display: none !important; }
+
+@media (max-width: 900px) {
+  .target { right: 30px; opacity: .55; }
+}
+@media (max-width: 680px) {
+  .header { height: 64px; padding: 0 16px; }
+  .brand-mark { width: 40px; height: 40px; }
+  .brand-name { font-size: 18px; }
+  .header-actions { gap: 12px; }
+  .hero { min-height: 540px; padding: 78px 20px 50px; }
+  .hero h1 { font-size: clamp(48px, 14vw, 68px); letter-spacing: -3px; }
+  .hero-copy > p { max-width: 260px; line-height: 1.5; }
+  .target { width: 160px; height: 160px; right: -38px; top: 250px; opacity: .38; }
+  .target:before { width: 210px; }
+  .target:after { height: 210px; }
+  .benefits { padding: 10px 20px 38px; }
+  .section-heading h2 { font-size: 17px; }
+  .benefit-grid { grid-template-columns: 1fr; gap: 20px; }
+  .catalog { padding: 34px 20px 60px; }
+  .sort-row { justify-content: flex-start; margin-top: 12px; }
+  .menu-panel { top: 64px; }
+  footer { padding-inline: 20px; }
+  footer nav { flex-wrap: wrap; gap: 16px 24px; }
+  .footer-bottom { align-items: flex-end; }
+  .auth-button { display: none; }
+  .register-button { padding: 0 8px; font-size: 11px; }
+  .account-grid { grid-template-columns: 1fr; }
+  .account-view, .admin-view { padding: 45px 20px; }
+  .restricted-card { min-height: 320px; padding: 20px; }
+  .restricted-card .primary-button { width: min(310px, 100%); }
+}
