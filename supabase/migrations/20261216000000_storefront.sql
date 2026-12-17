@@ -69,11 +69,11 @@ $$;
 create table public.orders (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete restrict,
+  customer_email text not null,
   request_key uuid not null,
-  status text not null default 'pending' check (status in ('pending', 'paid', 'cancelled', 'expired', 'refunded', 'charged_back')),
+  status text not null default 'pending' check (status in ('pending', 'awaiting_confirmation', 'paid', 'cancelled')),
   total_cents bigint not null check (total_cents > 0),
   currency text not null default 'BRL' check (currency = 'BRL'),
-  mp_payment_id text unique,
   created_at timestamptz not null default now(),
   paid_at timestamptz,
   unique (user_id, request_key)
@@ -137,6 +137,10 @@ create policy "Users read their own orders"
   on public.orders for select to authenticated
   using (user_id = (select auth.uid()));
 
+create policy "Admins read all orders"
+  on public.orders for select to authenticated
+  using ((select public.is_store_admin()));
+
 create policy "Users read items from their own orders"
   on public.order_items for select to authenticated
   using (
@@ -146,6 +150,10 @@ create policy "Users read items from their own orders"
         and orders.user_id = (select auth.uid())
     )
   );
+
+create policy "Admins read all order items"
+  on public.order_items for select to authenticated
+  using ((select public.is_store_admin()));
 
 create policy "Users read their own entitlements"
   on public.entitlements for select to authenticated
@@ -168,6 +176,8 @@ set search_path = ''
 as $$
 declare
   v_user_id uuid := auth.uid();
+  v_customer_email text;
+  v_email_confirmed_at timestamptz;
   v_product public.products%rowtype;
   v_order_id uuid;
   v_total_cents bigint;
@@ -175,6 +185,13 @@ declare
 begin
   if v_user_id is null then
     raise exception 'authentication required' using errcode = '28000';
+  end if;
+  select email, email_confirmed_at
+  into v_customer_email, v_email_confirmed_at
+  from auth.users
+  where id = v_user_id;
+  if v_customer_email is null or v_customer_email = '' or v_email_confirmed_at is null then
+    raise exception 'confirmed email required' using errcode = '28000';
   end if;
   if p_quantity is null or p_quantity < 1 or p_quantity > 10 or p_request_key is null then
     raise exception 'invalid order request' using errcode = '22023';
@@ -191,8 +208,8 @@ begin
 
   v_total_cents := v_product.price_cents::bigint * p_quantity;
 
-  insert into public.orders (user_id, request_key, total_cents)
-  values (v_user_id, p_request_key, v_total_cents)
+  insert into public.orders (user_id, customer_email, request_key, total_cents)
+  values (v_user_id, v_customer_email, p_request_key, v_total_cents)
   on conflict (user_id, request_key) do nothing
   returning id into v_order_id;
 
@@ -224,23 +241,63 @@ $$;
 revoke all on function public.create_store_order(uuid, integer, uuid) from public, anon;
 grant execute on function public.create_store_order(uuid, integer, uuid) to authenticated;
 
-create or replace function public.process_pix_payment_event(
-  p_order_id uuid,
-  p_payment_id text,
-  p_total_cents bigint,
-  p_currency text,
-  p_payment_status text
+create or replace function public.request_manual_pix_confirmation(
+  p_order_id uuid
 )
-returns void
+returns text
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
+  v_user_id uuid := auth.uid();
+  v_status text;
+begin
+  if v_user_id is null then
+    raise exception 'authentication required' using errcode = '28000';
+  end if;
+
+  select status into v_status
+  from public.orders
+  where id = p_order_id and user_id = v_user_id
+  for update;
+
+  if not found then
+    raise exception 'order not found' using errcode = 'P0002';
+  end if;
+
+  if v_status = 'pending' then
+    update public.orders
+    set status = 'awaiting_confirmation'
+    where id = p_order_id;
+    return 'awaiting_confirmation';
+  end if;
+
+  if v_status in ('awaiting_confirmation', 'paid') then
+    return v_status;
+  end if;
+
+  raise exception 'order cannot request payment confirmation' using errcode = '22023';
+end;
+$$;
+
+revoke all on function public.request_manual_pix_confirmation(uuid) from public, anon;
+grant execute on function public.request_manual_pix_confirmation(uuid) to authenticated;
+
+create or replace function public.confirm_manual_pix_payment(
+  p_order_id uuid
+)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_admin_id uuid := auth.uid();
   v_order public.orders%rowtype;
 begin
-  if p_payment_id is null or p_payment_id = '' or p_currency <> 'BRL' then
-    raise exception 'invalid payment confirmation' using errcode = '22023';
+  if v_admin_id is null or not public.is_store_admin() then
+    raise exception 'administrator role required' using errcode = '42501';
   end if;
 
   select * into v_order
@@ -248,57 +305,33 @@ begin
   where id = p_order_id
   for update;
 
-  if not found or v_order.total_cents <> p_total_cents then
-    raise exception 'payment does not match order' using errcode = '23514';
+  if not found then
+    raise exception 'order not found' using errcode = 'P0002';
   end if;
 
-  if p_payment_status = 'approved' then
-    if v_order.status = 'paid' and v_order.mp_payment_id = p_payment_id then
-      return;
-    end if;
-    if v_order.status <> 'pending' or (v_order.mp_payment_id is not null and v_order.mp_payment_id <> p_payment_id) then
-      raise exception 'order is not payable by this payment' using errcode = '23514';
-    end if;
-
-    update public.orders
-    set status = 'paid', mp_payment_id = p_payment_id, paid_at = now()
-    where id = p_order_id;
-
-    insert into public.entitlements (user_id, order_item_id, product_id)
-    select v_order.user_id, items.id, items.product_id
-    from public.order_items as items
-    where items.order_id = p_order_id
-    on conflict (order_item_id) do nothing;
-  elsif p_payment_status in ('cancelled', 'rejected') then
-    if v_order.status = 'pending' then
-      update public.orders set status = 'cancelled' where id = p_order_id;
-    end if;
-  elsif p_payment_status = 'expired' then
-    if v_order.status = 'pending' then
-      update public.orders set status = 'expired' where id = p_order_id;
-    end if;
-  elsif p_payment_status in ('refunded', 'charged_back') then
-    if v_order.status = p_payment_status and v_order.mp_payment_id = p_payment_id then
-      return;
-    end if;
-    if v_order.status = 'paid' and v_order.mp_payment_id = p_payment_id then
-      update public.orders set status = p_payment_status where id = p_order_id;
-      update public.entitlements
-      set revoked_at = coalesce(revoked_at, now())
-      where order_item_id in (
-        select id from public.order_items where order_items.order_id = p_order_id
-      );
-    end if;
-  elsif p_payment_status in ('pending', 'in_process', 'authorized', 'in_mediation') then
-    return;
-  else
-    raise exception 'unsupported payment event' using errcode = '22023';
+  if v_order.status = 'paid' then
+    return 'paid';
   end if;
+  if v_order.status not in ('pending', 'awaiting_confirmation') then
+    raise exception 'order is not awaiting manual PIX confirmation' using errcode = '22023';
+  end if;
+
+  update public.orders
+  set status = 'paid', paid_at = now()
+  where id = p_order_id;
+
+  insert into public.entitlements (user_id, order_item_id, product_id)
+  select v_order.user_id, items.id, items.product_id
+  from public.order_items as items
+  where items.order_id = p_order_id
+  on conflict (order_item_id) do nothing;
+
+  return 'paid';
 end;
 $$;
 
-revoke all on function public.process_pix_payment_event(uuid, text, bigint, text, text) from public, anon, authenticated;
-grant execute on function public.process_pix_payment_event(uuid, text, bigint, text, text) to service_role;
+revoke all on function public.confirm_manual_pix_payment(uuid) from public, anon;
+grant execute on function public.confirm_manual_pix_payment(uuid) to authenticated;
 
 insert into storage.buckets (id, name, public)
 values ('product-files', 'product-files', false)

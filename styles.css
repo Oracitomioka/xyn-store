@@ -598,7 +598,7 @@ footer nav button:hover, footer nav a:hover { color: #e4d8f2; }
   .brand-mark { width: 38px; height: 38px; border-radius: 10px; }
   .brand-name { font-size: 18px; }
   .header-actions { gap: 8px; }
-  .register-button { min-height: 36px; padding: 0 10px; font-size: 10px; }
+  .register-button, .cart-button { display: none; }
   .cart-button, .menu-button { width: 35px; height: 35px; }
   .hero { display: block; min-height: auto; padding: 72px 22px 36px; }
   .hero-copy { width: 100%; }
@@ -655,6 +655,11 @@ footer nav button:hover, footer nav a:hover { color: #e4d8f2; }
 @media (max-width: 390px) {
   .header { padding: 0 12px; }
   .header-actions { gap: 5px; }
+  .register-button, #accountHeaderButton { display: none; }
+  .menu-button { flex: 0 0 35px; }
+  .brand { min-width: 0; }
+  .brand-mark { flex: 0 0 34px; width: 34px; height: 34px; }
+  .brand-name { font-size: 16px; }
   .hero { padding-inline: 17px; }
   .hero-actions { align-items: stretch; flex-direction: column; max-width: 270px; }
   .benefits, .catalog, footer, .account-view, .admin-view { padding-inline: 17px; }
@@ -780,4 +785,43 @@ footer nav button:hover, footer nav a:hover { color: #e4d8f2; }
   .admin-product-row { align-items: flex-start; flex-direction: column; gap: 12px; }
   .admin-product-actions { justify-content: flex-start; }
   .payment-modal { padding: 26px 20px 20px; }
+}
+
+@media (min-width: 681px) {
+  .header {
+    padding-inline: clamp(24px, 4vw, 80px);
+  }
+  .hero {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding-inline: clamp(32px, 5vw, 100px);
+  }
+  .benefits, .catalog, .account-view, .admin-view, footer {
+    width: 100%;
+    max-width: none;
+    padding-inline: clamp(32px, 4vw, 80px);
+  }
+  .restricted-card {
+    width: 100%;
+    max-width: none;
+  }
+}
+@media (min-width: 1440px) {
+  .products-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+}
+.manual-payment-warning {
+  padding: 11px 13px;
+  border: 1px solid rgba(231, 200, 137, .2);
+  border-radius: 8px;
+  background: rgba(99, 69, 23, .12);
+  color: #d7bd8e;
+  font-size: 10px;
+  line-height: 1.6;
+}
+.payment-order-reference {
+  color: #c9a9ed;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  letter-spacing: .5px;
 }

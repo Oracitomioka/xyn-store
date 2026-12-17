@@ -7,6 +7,7 @@ const output = path.join(root, "site");
 const files = ["index.html", "styles.css", "app.js", "supabase-config.js", "xyn-logo.jpg"];
 const supabaseUrl = process.env.SUPABASE_URL?.trim() || "";
 const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY?.trim() || "";
+const pixPhoneKey = process.env.PIX_PHONE_KEY?.trim() || "";
 
 if (Boolean(supabaseUrl) !== Boolean(publishableKey)) {
   throw new Error("Set both SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY, or leave both unset for an unconfigured preview.");
@@ -43,6 +44,7 @@ if (supabaseUrl && publishableKey) {
   const config = `// Public browser configuration only. Secrets belong in Supabase Edge Function secrets.\nwindow.XYN_SUPABASE_CONFIG = ${JSON.stringify({
     url: supabaseUrl.replace(/\/+$/, ""),
     publishableKey,
+    pixPhoneKey,
   }, null, 2)};\n`;
   await writeFile(configPath, config, "utf8");
 }

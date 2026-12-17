@@ -66,7 +66,7 @@
         </div>
         <div class="benefit-grid">
           <article><small>01 // VAC SAFE</small><p>Análise <span>.dem</span> &amp; GSI oficial</p></article>
-          <article><small>02 // PIX INSTANTÂNEO</small><p>Liberação imediata na biblioteca</p></article>
+          <article><small>02 // PIX COM CONFERÊNCIA</small><p>Acesso após validação manual do recebimento</p></article>
           <article><small>03 // LICENÇA VITALÍCIA</small><p>Chaves e configs exclusivas</p></article>
           <article><small>04 // SUPORTE ATIVO</small><p>Discord oficial &amp; chamados</p></article>
         </div>
@@ -184,6 +184,11 @@
             <div class="admin-section-heading"><h2>Produtos cadastrados</h2><button class="logout-button" id="refreshAdminProducts" type="button">Atualizar</button></div>
             <div class="admin-products-list" id="adminProductsList"></div>
           </section>
+          <section class="admin-products-section">
+            <div class="admin-section-heading"><h2>Conferência manual de PIX</h2><button class="logout-button" id="refreshAdminOrders" type="button">Atualizar pedidos</button></div>
+            <p class="manual-payment-warning">Confirme somente depois de verificar o recebimento no Nubank. A liberação da licença não consulta o banco automaticamente.</p>
+            <div class="admin-products-list" id="adminOrdersList"></div>
+          </section>
         </div>
       </section>
     </main>
@@ -228,19 +233,20 @@
     <div class="payment-backdrop" id="paymentBackdrop" hidden>
       <section class="payment-modal" role="dialog" aria-modal="true" aria-labelledby="paymentTitle">
         <button class="auth-close" id="paymentClose" type="button" aria-label="Fechar">×</button>
-        <div class="auth-brand">PAGAMENTO SEGURO / PIX</div>
+        <div class="auth-brand">PAGAMENTO MANUAL / PIX</div>
         <h2 id="paymentTitle">Conclua seu pedido</h2>
-        <p id="paymentDescription">Escaneie o QR Code ou copie o código PIX.</p>
+        <p id="paymentDescription">Transfira o valor exato para a chave PIX informada.</p>
         <div class="payment-content" id="paymentContent">
-          <div class="payment-loading" id="paymentLoading">Preparando seu PIX…</div>
-          <img class="payment-qr" id="paymentQr" alt="QR Code PIX" hidden />
-          <label class="pix-code-label" id="pixCodeLabel" hidden>Código copia e cola
-            <textarea id="pixCode" readonly rows="4"></textarea>
+          <div class="payment-loading" id="paymentLoading">Preparando seu pedido…</div>
+          <label class="pix-code-label" id="pixCodeLabel" hidden>Chave PIX (telefone)
+            <textarea id="pixCode" readonly rows="2"></textarea>
           </label>
-          <button class="secondary-button copy-pix-button" id="copyPixButton" type="button" hidden>Copiar código PIX</button>
+          <button class="secondary-button copy-pix-button" id="copyPixButton" type="button" hidden>Copiar chave PIX</button>
         </div>
+        <p class="payment-order-reference" id="paymentOrderReference"></p>
+        <p class="manual-payment-warning">O pagamento não é confirmado automaticamente. Depois de pagar, solicite a conferência; o acesso só será liberado após confirmação manual no painel.</p>
         <p class="payment-status" id="paymentStatus" role="status"></p>
-        <button class="logout-button payment-check-button" id="checkPaymentButton" type="button" hidden>Verificar pagamento</button>
+        <button class="logout-button payment-check-button" id="checkPaymentButton" type="button" hidden>Já paguei — solicitar conferência</button>
       </section>
     </div>
 

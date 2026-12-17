@@ -20,7 +20,6 @@ const elements = {
   search: document.getElementById("searchInput"),
   sort: document.getElementById("sortSelect"),
   paymentBackdrop: document.getElementById("paymentBackdrop"),
-  paymentQr: document.getElementById("paymentQr"),
   pixCode: document.getElementById("pixCode"),
   paymentLoading: document.getElementById("paymentLoading"),
 };
@@ -28,19 +27,19 @@ const elements = {
 const config = window.XYN_SUPABASE_CONFIG;
 const supabaseUrl = typeof config?.url === "string" ? config.url.trim() : "";
 const publishableKey = typeof config?.publishableKey === "string" ? config.publishableKey.trim() : "";
+const pixPhoneKey = typeof config?.pixPhoneKey === "string" ? config.pixPhoneKey.trim() : "";
 const isConfigured = /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(supabaseUrl) &&
   Boolean(publishableKey) && !publishableKey.includes("YOUR_");
+const isPixConfigured = Boolean(pixPhoneKey) && !pixPhoneKey.includes("YOUR_");
 const supabase = isConfigured
   ? createClient(supabaseUrl, publishableKey, { auth: { autoRefreshToken: true, persistSession: true } })
   : null;
 
 const orderStatusLabels = {
   pending: "Aguardando PIX",
+  awaiting_confirmation: "Aguardando conferência manual",
   paid: "Pago",
   cancelled: "Cancelado",
-  expired: "Expirado",
-  refunded: "Reembolsado",
-  charged_back: "Contestado",
 };
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -53,8 +52,6 @@ let pendingProductId = null;
 let selectedCategory = "Todos";
 let products = [];
 let currentPaymentOrderId = null;
-let paymentPollTimeout = null;
-let paymentPollCount = 0;
 const checkoutRequestKeys = new Map();
 let slugWasEdited = false;
 
@@ -123,7 +120,10 @@ function showView(route, updateHash = true) {
 
   if (authInitialized && account && !currentUser) openAuth("login", "account");
   if (account && currentUser) void refreshAccountData();
-  if (admin && isAdmin()) void loadAdminProducts();
+  if (admin && isAdmin()) {
+    void loadAdminProducts();
+    void loadAdminManualOrders();
+  }
 }
 
 function openAuth(mode, returnRoute = "account") {
@@ -264,7 +264,7 @@ function createProductCard(product) {
   buy.className = "primary-button product-buy-button";
   buy.type = "button";
   buy.textContent = "COMPRAR COM PIX";
-  buy.disabled = !supabase;
+  buy.disabled = !supabase || !isPixConfigured;
   buy.addEventListener("click", () => void startCheckout(product));
   footer.append(price, buy);
   content.append(meta, title, description, footer);
@@ -350,11 +350,41 @@ async function refreshAccountData() {
   const entitlements = entitlementsResult.data || [];
   document.getElementById("orderCount").textContent = String(orders.length);
   document.getElementById("entitlementCount").textContent = String(entitlements.filter((item) => !item.revoked_at).length);
-  renderAccountItems(ordersList, orders.map((order) => {
-    const lineNames = (order.order_items || []).map((item) => `${item.product_name} ×${item.quantity}`).join(", ");
-    return `${lineNames || "Pedido"} · ${orderStatusLabels[order.status] || "Em processamento"} · ${formatPrice(order.total_cents)}`;
-  }), "Nenhum pedido realizado.");
+  renderOrderHistory(ordersList, orders);
   renderEntitlements(entitlementsList, entitlements);
+}
+
+function renderOrderHistory(container, orders) {
+  container.replaceChildren();
+  if (!orders.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "Nenhum pedido realizado.";
+    container.append(empty);
+    return;
+  }
+  const list = document.createElement("ul");
+  orders.forEach((order) => {
+    const item = document.createElement("li");
+    const lineNames = (order.order_items || [])
+      .map((entry) => `${entry.product_name} ×${entry.quantity}`)
+      .join(", ");
+    const summary = document.createElement("span");
+    summary.textContent =
+      `${lineNames || "Pedido"} · ${orderStatusLabels[order.status] || "Em processamento"} · ${formatPrice(order.total_cents)}`;
+    item.append(summary);
+    if (order.status === "pending") {
+      const requestButton = document.createElement("button");
+      requestButton.className = "entitlement-download";
+      requestButton.type = "button";
+      requestButton.textContent = "Já paguei — solicitar conferência";
+      requestButton.addEventListener("click", () =>
+        void requestManualPixConfirmation(order.id, requestButton)
+      );
+      item.append(document.createElement("br"), requestButton);
+    }
+    list.append(item);
+  });
+  container.append(list);
 }
 
 function renderAccountItems(container, values, emptyMessage) {
@@ -426,34 +456,24 @@ async function createDownloadLink(entitlementId, container, button) {
 }
 
 function openPaymentModal() {
-  stopPaymentPolling();
   currentPaymentOrderId = null;
   elements.paymentBackdrop.hidden = false;
   elements.paymentLoading.hidden = false;
-  elements.paymentLoading.textContent = "Preparando seu PIX…";
-  elements.paymentQr.hidden = true;
-  elements.paymentQr.removeAttribute("src");
+  elements.paymentLoading.textContent = "Preparando seu pedido…";
+  elements.pixCode.value = "";
   document.getElementById("pixCodeLabel").hidden = true;
   document.getElementById("copyPixButton").hidden = true;
   document.getElementById("checkPaymentButton").hidden = true;
   document.getElementById("paymentStatus").textContent = "";
 }
 
-function stopPaymentPolling() {
-  if (paymentPollTimeout !== null) {
-    clearTimeout(paymentPollTimeout);
-    paymentPollTimeout = null;
-  }
-}
-
 function closePaymentModal() {
-  stopPaymentPolling();
   elements.paymentBackdrop.hidden = true;
 }
 
 async function startCheckout(product) {
-  if (!supabase) {
-    setNotice("Pagamentos indisponíveis: configure Supabase e as funções de pagamento antes de publicar.", "warning");
+  if (!supabase || !isPixConfigured) {
+    setNotice("Checkout indisponível: configure o Supabase e a chave PIX pública nas variáveis do GitHub Actions.", "warning");
     return;
   }
   if (!currentUser) {
@@ -466,93 +486,75 @@ async function startCheckout(product) {
   checkoutRequestKeys.set(product.id, requestKey);
   openPaymentModal();
   document.getElementById("paymentTitle").textContent = product.name;
-  document.getElementById("paymentDescription").textContent = `${formatPrice(product.price_cents)} · pagamento via PIX`;
+  document.getElementById("paymentDescription").textContent = "PIX manual · confirme o valor antes de transferir.";
 
   let data;
   let error;
   try {
-    ({ data, error } = await supabase.functions.invoke("create-pix-payment", {
+    ({ data, error } = await supabase.functions.invoke("create-manual-order", {
       body: { product_id: product.id, quantity: 1, request_key: requestKey },
     }));
   } catch (requestError) {
-    console.error("PIX creation request failed", requestError instanceof Error ? requestError.message : "unknown error");
-    elements.paymentLoading.textContent = "Não foi possível contactar o serviço de pagamento. Tente novamente.";
-    document.getElementById("paymentStatus").textContent = "Nenhum pagamento foi confirmado.";
+    console.error("Manual order creation failed", requestError instanceof Error ? requestError.message : "unknown error");
+    elements.paymentLoading.textContent = "Não foi possível criar o pedido. Tente novamente.";
     return;
   }
   if (
-    error || !data?.order_id || !data.qr_code || !data.qr_code_base64 ||
+    error || !data?.order_id ||
     !Number.isSafeInteger(data.amount_cents) || data.amount_cents <= 0
   ) {
-    elements.paymentLoading.textContent = "Não foi possível gerar o PIX. Confira se os serviços estão configurados e tente novamente.";
-    document.getElementById("paymentStatus").textContent = "Nenhum pagamento foi confirmado.";
+    elements.paymentLoading.textContent = "Não foi possível criar o pedido. Confira se o produto ainda está disponível e tente novamente.";
     return;
   }
 
   currentPaymentOrderId = data.order_id;
   checkoutRequestKeys.delete(product.id);
   document.getElementById("paymentDescription").textContent =
-    `${formatPrice(data.amount_cents)} · pagamento via PIX`;
-  const qrBase64 = String(data.qr_code_base64);
-  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(qrBase64)) {
-    elements.paymentLoading.textContent = "O provedor retornou um QR Code inválido.";
-    return;
-  }
-
+    `${formatPrice(data.amount_cents)} · PIX manual`;
   elements.paymentLoading.hidden = true;
-  elements.paymentQr.src = `data:image/png;base64,${qrBase64}`;
-  elements.paymentQr.hidden = false;
-  elements.pixCode.value = String(data.qr_code);
+  elements.pixCode.value = pixPhoneKey;
   document.getElementById("pixCodeLabel").hidden = false;
   document.getElementById("copyPixButton").hidden = false;
   document.getElementById("checkPaymentButton").hidden = false;
-  document.getElementById("paymentStatus").textContent = "Aguardando confirmação do Mercado Pago. O pedido só será liberado após a validação do servidor.";
-  paymentPollCount = 0;
-  schedulePaymentPoll();
+  document.getElementById("paymentOrderReference").textContent =
+    `Pedido ${data.order_id.slice(0, 8).toUpperCase()}`;
+  document.getElementById("paymentStatus").textContent =
+    "Transfira o valor exato para a chave PIX acima. A confirmação não é automática; o acesso só será liberado após conferência manual.";
 }
 
-function schedulePaymentPoll() {
-  if (!currentPaymentOrderId || elements.paymentBackdrop.hidden || paymentPollCount >= 120) return;
-  paymentPollTimeout = setTimeout(async () => {
-    paymentPollTimeout = null;
-    paymentPollCount += 1;
-    const paid = await refreshPaymentStatus(false);
-    if (!paid) schedulePaymentPoll();
-  }, 5000);
-}
-
-async function refreshPaymentStatus(showErrors = true) {
-  if (!supabase || !currentPaymentOrderId) return false;
+async function requestManualPixConfirmation(orderId, button) {
+  if (!supabase || !orderId) return;
+  button.disabled = true;
+  const originalText = button.textContent;
+  button.textContent = "Enviando solicitação…";
   let data;
   let error;
   try {
-    ({ data, error } = await supabase.functions.invoke("order-status", {
-      body: { order_id: currentPaymentOrderId },
-    }));
+    ({ data, error } = await supabase.rpc(
+      "request_manual_pix_confirmation",
+      { p_order_id: orderId },
+    ));
   } catch (requestError) {
-    console.error("Order status request failed", requestError instanceof Error ? requestError.message : "unknown error");
-    if (showErrors) document.getElementById("paymentStatus").textContent =
-      "Não foi possível consultar agora. O webhook continuará verificando o pagamento.";
-    return false;
+    console.error("Manual PIX confirmation request failed", requestError instanceof Error ? requestError.message : "unknown error");
+    error = requestError;
   }
-  if (error || !data?.order?.status) {
-    if (showErrors) document.getElementById("paymentStatus").textContent =
-      "Não foi possível consultar agora. O webhook continuará verificando o pagamento.";
-    return false;
+  button.disabled = false;
+  button.textContent = originalText;
+  if (error || !["awaiting_confirmation", "paid"].includes(data)) {
+    setNotice("Não foi possível solicitar a conferência. Atualize os pedidos e tente novamente.", "error");
+    return;
   }
-
-  const status = data.order.status;
-  if (status === "paid") {
-    document.getElementById("paymentStatus").textContent = "Pagamento confirmado. Sua licença já está disponível na área do cliente.";
+  if (orderId === currentPaymentOrderId) {
     document.getElementById("checkPaymentButton").hidden = true;
-    stopPaymentPolling();
-    await refreshAccountData();
-    return true;
+    document.getElementById("paymentStatus").textContent = data === "paid"
+      ? "Este pedido já foi confirmado. A licença está disponível na sua conta."
+      : "Solicitação registrada. O pagamento será conferido manualmente; ainda não há confirmação de recebimento.";
+  } else {
+    setNotice(data === "paid"
+      ? "Este pedido já foi confirmado."
+      : "Solicitação registrada. Aguardando conferência manual do pagamento.");
   }
-  document.getElementById("paymentStatus").textContent =
-    `Status do pedido: ${orderStatusLabels[status] || "Em processamento"}. A confirmação é feita pelo servidor.`;
-  if (["cancelled", "expired", "refunded", "charged_back"].includes(status)) stopPaymentPolling();
-  return false;
+  await refreshAccountData();
 }
 
 function productMessage(message, kind = "info") {
@@ -611,6 +613,83 @@ async function loadAdminProducts() {
     row.append(summary, actions);
     list.append(row);
   });
+}
+
+async function loadAdminManualOrders() {
+  if (!supabase || !isAdmin()) return;
+  const list = document.getElementById("adminOrdersList");
+  list.textContent = "Carregando pedidos…";
+  const { data, error } = await supabase
+    .from("orders")
+    .select("id, customer_email, status, total_cents, created_at, order_items(product_name, quantity)")
+    .in("status", ["pending", "awaiting_confirmation"])
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    list.textContent = "Não foi possível carregar os pedidos pendentes. Verifique a permissão administrativa.";
+    return;
+  }
+  list.replaceChildren();
+  if (!data?.length) {
+    list.textContent = "Nenhum pedido aguardando conferência.";
+    return;
+  }
+  data.forEach((order) => {
+    const row = document.createElement("article");
+    row.className = "admin-product-row";
+    const summary = document.createElement("div");
+    summary.className = "admin-product-summary";
+    const customer = document.createElement("strong");
+    customer.textContent = order.customer_email;
+    const items = (order.order_items || [])
+      .map((item) => `${item.product_name} ×${item.quantity}`)
+      .join(", ");
+    const details = document.createElement("p");
+    details.textContent =
+      `${items || "Pedido"} · ${formatPrice(order.total_cents)} · ${orderStatusLabels[order.status]} · ${new Date(order.created_at).toLocaleString("pt-BR")}`;
+    const reference = document.createElement("p");
+    reference.textContent = `Pedido ${order.id.slice(0, 8).toUpperCase()}`;
+    summary.append(customer, details, reference);
+    const actions = document.createElement("div");
+    actions.className = "admin-product-actions";
+    const confirmButton = document.createElement("button");
+    confirmButton.className = "primary-button";
+    confirmButton.type = "button";
+    confirmButton.textContent = "Confirmar recebimento";
+    confirmButton.addEventListener("click", () =>
+      void confirmManualPixPayment(order, confirmButton)
+    );
+    actions.append(confirmButton);
+    row.append(summary, actions);
+    list.append(row);
+  });
+}
+
+async function confirmManualPixPayment(order, button) {
+  if (!supabase || !isAdmin()) return;
+  const reference = order.id.slice(0, 8).toUpperCase();
+  if (!window.confirm(`Confirme somente após verificar o recebimento no Nubank.\n\nMarcar pedido ${reference} (${formatPrice(order.total_cents)}) como pago e liberar a licença?`)) {
+    return;
+  }
+  button.disabled = true;
+  let data;
+  let error;
+  try {
+    ({ data, error } = await supabase.rpc(
+      "confirm_manual_pix_payment",
+      { p_order_id: order.id },
+    ));
+  } catch (requestError) {
+    console.error("Admin manual PIX confirmation failed", requestError instanceof Error ? requestError.message : "unknown error");
+    error = requestError;
+  }
+  button.disabled = false;
+  if (error || data !== "paid") {
+    productMessage("Não foi possível confirmar o recebimento. Atualize os pedidos e tente novamente.", "error");
+    return;
+  }
+  productMessage("Pedido confirmado e licença liberada.");
+  await loadAdminManualOrders();
 }
 
 function editProduct(product) {
@@ -892,6 +971,7 @@ document.getElementById("adminAccessButton").addEventListener("click", () => sho
 document.getElementById("productForm").addEventListener("submit", (event) => void saveProduct(event));
 document.getElementById("cancelProductEdit").addEventListener("click", resetProductForm);
 document.getElementById("refreshAdminProducts").addEventListener("click", () => void loadAdminProducts());
+document.getElementById("refreshAdminOrders").addEventListener("click", () => void loadAdminManualOrders());
 document.getElementById("productName").addEventListener("input", (event) => {
   if (!slugWasEdited) document.getElementById("productSlug").value = slugify(event.target.value);
 });
@@ -903,13 +983,15 @@ elements.paymentBackdrop.addEventListener("click", (event) => {
 document.getElementById("copyPixButton").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(elements.pixCode.value);
-    document.getElementById("paymentStatus").textContent = "Código PIX copiado.";
+    document.getElementById("paymentStatus").textContent = "Chave PIX copiada.";
   } catch {
     elements.pixCode.select();
-    document.getElementById("paymentStatus").textContent = "Selecione e copie o código PIX.";
+    document.getElementById("paymentStatus").textContent = "Selecione e copie a chave PIX.";
   }
 });
-document.getElementById("checkPaymentButton").addEventListener("click", () => void refreshPaymentStatus(true));
+document.getElementById("checkPaymentButton").addEventListener("click", (event) =>
+  void requestManualPixConfirmation(currentPaymentOrderId, event.currentTarget)
+);
 
 window.addEventListener("hashchange", () => {
   const route = location.hash.replace(/^#\/?/, "").split("?")[0];
@@ -918,7 +1000,7 @@ window.addEventListener("hashchange", () => {
 
 async function initialize() {
   if (!supabase) {
-    setNotice("Loja ainda não configurada. Adicione a URL e a chave publicável do Supabase em supabase-config.js; nenhum login ou pagamento demo está ativo.", "warning");
+    setNotice("Loja ainda não configurada. Nenhum login ou checkout está ativo nesta publicação.", "warning");
     await loadProducts();
   } else {
     try {
@@ -931,7 +1013,10 @@ async function initialize() {
           updateAuthUI();
           updateAdminView();
           if (currentRoute === "account" && currentUser) void refreshAccountData();
-          if (currentRoute === "admin" && isAdmin()) void loadAdminProducts();
+          if (currentRoute === "admin" && isAdmin()) {
+            void loadAdminProducts();
+            void loadAdminManualOrders();
+          }
         });
       });
       await loadProducts();
@@ -941,6 +1026,9 @@ async function initialize() {
     }
   }
   authInitialized = true;
+  if (supabase && !isPixConfigured) {
+    setNotice("A chave PIX ainda não está configurada. O catálogo pode ser consultado, mas o checkout permanece desativado.", "warning");
+  }
   const initialRoute = location.hash.replace(/^#\/?/, "").split("?")[0];
   showView(initialRoute || "home", false);
 }

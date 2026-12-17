@@ -11,7 +11,13 @@ const buildScript = path.join(root, "scripts", "build-site.mjs");
 async function buildWith(env) {
   execFileSync(process.execPath, [buildScript], {
     cwd: root,
-    env: { ...process.env, SUPABASE_URL: "", SUPABASE_PUBLISHABLE_KEY: "", ...env },
+    env: {
+      ...process.env,
+      SUPABASE_URL: "",
+      SUPABASE_PUBLISHABLE_KEY: "",
+      PIX_PHONE_KEY: "",
+      ...env,
+    },
     stdio: "pipe",
   });
   const config = await readFile(path.join(root, "site", "supabase-config.js"), "utf8");
@@ -34,9 +40,11 @@ test("injects only a Supabase publishable key into the static build", async () =
   const { config } = await buildWith({
     SUPABASE_URL: "https://example-ref.supabase.co",
     SUPABASE_PUBLISHABLE_KEY: "sb_publishable_public_test_key",
+    PIX_PHONE_KEY: "phone-key-test-value",
   });
   assert.match(config, /example-ref\.supabase\.co/);
   assert.match(config, /sb_publishable_public_test_key/);
+  assert.match(config, /phone-key-test-value/);
 });
 
 test("rejects a secret/service-role key from the Pages configuration", () => {
@@ -68,4 +76,23 @@ test("the frontend no longer seeds or reads the browser-only demo administrator"
   assert.match(app, /localStorage\.removeItem\("xyn_accounts"\)/);
   assert.match(app, /localStorage\.removeItem\("xyn_session"\)/);
   assert.doesNotMatch(app, /Admin123|admin@xyn\.store|seedDemoAccounts|getAccounts\(\)/);
+});
+
+test("manual PIX checkout never grants access from the customer payment request", async () => {
+  const app = await readFile(path.join(root, "app.js"), "utf8");
+  const migration = await readFile(
+    path.join(root, "supabase", "migrations", "20261216000000_storefront.sql"),
+    "utf8",
+  );
+  const manualConfirmation = migration.slice(
+    migration.indexOf("create or replace function public.confirm_manual_pix_payment"),
+  );
+  assert.match(app, /request_manual_pix_confirmation/);
+  assert.match(app, /confirm_manual_pix_payment/);
+  assert.match(migration, /where id = p_order_id and user_id = v_user_id/);
+  assert.match(manualConfirmation, /if v_admin_id is null or not public\.is_store_admin\(\)/);
+  assert.match(manualConfirmation, /revoke all on function public\.confirm_manual_pix_payment\(uuid\) from public, anon/);
+  assert.match(manualConfirmation, /grant execute on function public\.confirm_manual_pix_payment\(uuid\) to authenticated/);
+  assert.match(manualConfirmation, /on conflict \(order_item_id\) do nothing/);
+  assert.doesNotMatch(app, /mercadopago|create-pix-payment|order-status/);
 });

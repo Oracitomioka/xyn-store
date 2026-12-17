@@ -1,13 +1,7 @@
 project_id = "xyn-store"
 
-[functions.create-pix-payment]
-verify_jwt = true
-
-[functions.order-status]
+[functions.create-manual-order]
 verify_jwt = true
 
 [functions.download-entitlement]
 verify_jwt = true
-
-[functions.mercadopago-webhook]
-verify_jwt = false
