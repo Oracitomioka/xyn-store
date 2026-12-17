@@ -2,3 +2,6 @@
 .env.*
 node_modules/
 /site/
+
+# Supabase Edge Function secrets for local development
+/supabase/functions/.env

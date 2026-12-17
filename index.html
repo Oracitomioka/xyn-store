@@ -20,15 +20,16 @@
       <nav class="header-actions" aria-label="Ações">
         <button class="auth-button" id="loginHeaderButton" type="button">Login</button>
         <button class="register-button" id="registerHeaderButton" type="button">Criar conta</button>
-        <button class="cart-button" type="button" aria-label="Carrinho">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 10.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L20.5 7H6" /><circle cx="9" cy="20" r="1" /><circle cx="17" cy="20" r="1" /></svg>
-          <span id="cartCount">0</span>
+        <button class="cart-button" id="accountHeaderButton" type="button" aria-label="Minha conta">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3" /><path d="M5.5 20a6.5 6.5 0 0 1 13 0" /></svg>
         </button>
         <button class="menu-button" id="menuButton" type="button" aria-label="Abrir menu" aria-expanded="false">
           <span></span><span></span><span></span>
         </button>
       </nav>
     </header>
+
+    <div class="service-notice" id="serviceNotice" role="status" hidden></div>
 
     <main>
       <section class="hero" id="homeView">
@@ -92,18 +93,20 @@
           <div class="sort-row">
             <label for="sortSelect">Ordenar por:</label>
             <select id="sortSelect">
-              <option>Destaques</option>
-              <option>Mais vendidos</option>
-              <option>Novidades</option>
-              <option>Menor preço</option>
-              <option>Maior preço</option>
+              <option value="featured">Destaques</option>
+              <option value="name">Nome</option>
+              <option value="newest">Novidades</option>
+              <option value="price-asc">Menor preço</option>
+              <option value="price-desc">Maior preço</option>
             </select>
           </div>
+          <p class="catalog-status" id="catalogStatus" role="status"></p>
         </div>
-        <div class="catalog-empty" id="catalogEmpty">
+        <div class="products-grid" id="productsGrid"></div>
+        <div class="catalog-empty" id="catalogEmpty" hidden>
           <div>
-            <strong>0 produtos</strong>
-            <p>Nenhum produto encontrado para essa busca.</p>
+            <strong id="catalogEmptyTitle">Nenhum produto encontrado</strong>
+            <p id="catalogEmptyDescription">Ajuste sua busca ou escolha outra categoria.</p>
             <button type="button" id="clearFilters">Limpar filtros</button>
           </div>
         </div>
@@ -125,38 +128,62 @@
           </article>
           <article class="account-card">
             <small>LICENÇAS</small>
-            <h2>0</h2>
-            <p>Você ainda não possui licenças.</p>
+            <h2 id="entitlementCount">0</h2>
+            <div class="account-list" id="entitlementsList"><p>Você ainda não possui licenças.</p></div>
           </article>
           <article class="account-card">
             <small>PEDIDOS</small>
-            <h2>0</h2>
-            <p>Nenhum pedido realizado.</p>
+            <h2 id="orderCount">0</h2>
+            <div class="account-list" id="ordersList"><p>Nenhum pedido realizado.</p></div>
           </article>
         </div>
-        <button class="primary-button account-admin-button" id="adminAccessButton" type="button" hidden>ABRIR PAINEL ADMINISTRATIVO</button>
+        <button class="primary-button account-admin-button" id="adminAccessButton" type="button" hidden>GERENCIAR PRODUTOS</button>
       </section>
 
       <section class="admin-view" id="adminView" hidden>
         <div class="restricted-card" id="adminRestricted">
           <span class="restricted-icon">◆</span>
           <h1>ÁREA RESTRITA — ADMIN</h1>
-          <p>Este painel é exclusivo para administradores autenticados.</p>
-          <button class="primary-button" id="adminLoginButton" type="button">FAZER LOGIN COMO ADMINISTRADOR</button>
+          <p>Entre com sua conta para acessar o gerenciamento autorizado no servidor.</p>
+          <button class="primary-button" id="adminLoginButton" type="button">ENTRAR NA CONTA</button>
         </div>
         <div class="admin-dashboard" id="adminDashboard" hidden>
           <div class="account-heading">
             <div>
               <small>Painel administrativo</small>
-              <h1>Dashboard</h1>
+              <h1>Produtos</h1>
             </div>
             <button class="logout-button" id="adminLogoutButton" type="button">Sair</button>
           </div>
-          <div class="account-grid">
-            <article class="account-card"><small>USUÁRIOS</small><h2 id="adminUserCount">0</h2><p>Contas registradas neste navegador.</p></article>
-            <article class="account-card"><small>PRODUTOS ATIVOS</small><h2>0</h2><p>Nenhum produto cadastrado.</p></article>
-            <article class="account-card"><small>PEDIDOS</small><h2>0</h2><p>Nenhum pedido recebido.</p></article>
-          </div>
+          <p id="adminMessage" class="inline-message" role="status"></p>
+          <form id="productForm" class="product-form">
+            <input id="productId" type="hidden" />
+            <h2 id="productFormTitle">Adicionar produto</h2>
+            <div class="product-form-grid">
+              <label>Nome<input id="productName" name="name" required maxlength="120" /></label>
+              <label>Slug<input id="productSlug" name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="120" /></label>
+              <label>Categoria
+                <select id="productCategory" name="category" required>
+                  <option>Análise</option><option>Estatísticas</option><option>Customização</option><option>Treino</option><option>Popular</option>
+                </select>
+              </label>
+              <label>Preço (R$)<input id="productPrice" name="price" inputmode="decimal" placeholder="49,90" required /></label>
+              <label class="product-description-field">Descrição<textarea id="productDescription" name="description" rows="3" maxlength="4000"></textarea></label>
+              <label>URL da imagem (opcional)<input id="productImage" name="image_url" type="url" /></label>
+              <label>Arquivo digital (opcional)<input id="productFile" name="asset" type="file" /></label>
+              <label class="product-active-field"><input id="productActive" name="is_active" type="checkbox" checked /> Produto visível na loja</label>
+              <label class="product-active-field"><input id="productFeatured" name="is_featured" type="checkbox" /> Destacar no catálogo</label>
+            </div>
+            <input id="productAssetPath" type="hidden" />
+            <div class="product-form-actions">
+              <button class="primary-button" id="saveProductButton" type="submit">SALVAR PRODUTO</button>
+              <button class="logout-button" id="cancelProductEdit" type="button" hidden>Cancelar edição</button>
+            </div>
+          </form>
+          <section class="admin-products-section">
+            <div class="admin-section-heading"><h2>Produtos cadastrados</h2><button class="logout-button" id="refreshAdminProducts" type="button">Atualizar</button></div>
+            <div class="admin-products-list" id="adminProductsList"></div>
+          </section>
         </div>
       </section>
     </main>
@@ -185,8 +212,8 @@
             <input id="authName" type="text" autocomplete="name" placeholder="Seu nome" />
           </label>
           <label class="auth-field">
-            <span id="authIdentifierLabel">E-mail ou Usuário</span>
-            <input id="authIdentifier" type="text" required autocomplete="username" placeholder="seu@email.com ou usuário" />
+            <span id="authIdentifierLabel">E-mail</span>
+            <input id="authIdentifier" type="email" required autocomplete="email" placeholder="seu@email.com" />
           </label>
           <label class="auth-field">
             <span>Senha</span>
@@ -196,6 +223,25 @@
           <button class="auth-submit" id="authSubmit" type="submit">Entrar</button>
         </form>
       </div>
+    </div>
+
+    <div class="payment-backdrop" id="paymentBackdrop" hidden>
+      <section class="payment-modal" role="dialog" aria-modal="true" aria-labelledby="paymentTitle">
+        <button class="auth-close" id="paymentClose" type="button" aria-label="Fechar">×</button>
+        <div class="auth-brand">PAGAMENTO SEGURO / PIX</div>
+        <h2 id="paymentTitle">Conclua seu pedido</h2>
+        <p id="paymentDescription">Escaneie o QR Code ou copie o código PIX.</p>
+        <div class="payment-content" id="paymentContent">
+          <div class="payment-loading" id="paymentLoading">Preparando seu PIX…</div>
+          <img class="payment-qr" id="paymentQr" alt="QR Code PIX" hidden />
+          <label class="pix-code-label" id="pixCodeLabel" hidden>Código copia e cola
+            <textarea id="pixCode" readonly rows="4"></textarea>
+          </label>
+          <button class="secondary-button copy-pix-button" id="copyPixButton" type="button" hidden>Copiar código PIX</button>
+        </div>
+        <p class="payment-status" id="paymentStatus" role="status"></p>
+        <button class="logout-button payment-check-button" id="checkPaymentButton" type="button" hidden>Verificar pagamento</button>
+      </section>
     </div>
 
     <footer>
@@ -221,6 +267,7 @@
         </div>
       </div>
     </footer>
-    <script src="app.js"></script>
+    <script src="supabase-config.js"></script>
+    <script type="module" src="app.js"></script>
   </body>
 </html>
